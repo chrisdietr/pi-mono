@@ -5,6 +5,16 @@
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./rlm": {
+			"types": "./dist/rlm/index.d.ts",
+			"import": "./dist/rlm/index.js"
+		}
+	},
 	"bin": {
 		"pi-ai": "./dist/cli.js"
 	},

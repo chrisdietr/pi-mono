@@ -6,6 +6,8 @@ export * from "./providers/google-vertex.js";
 
 export * from "./providers/openai-completions.js";
 export * from "./providers/openai-responses.js";
+// RLM (Recursive Language Models)
+export * from "./rlm/index.js";
 export * from "./stream.js";
 export * from "./types.js";
 export * from "./utils/event-stream.js";
