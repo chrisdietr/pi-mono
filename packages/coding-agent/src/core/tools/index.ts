@@ -17,6 +17,15 @@ export {
 	readTool,
 } from "./read.js";
 export {
+	createRLMAgentTools,
+	isRLMTool,
+	RLM_SYSTEM_PROMPT_ADDITION,
+	RLM_TOOL_NAMES,
+	type RLMToolDetails,
+	type RLMToolName,
+	type RLMToolsOptions,
+} from "./rlm.js";
+export {
 	DEFAULT_MAX_BYTES,
 	DEFAULT_MAX_LINES,
 	formatSize,

@@ -14,6 +14,11 @@ const toolDescriptions: Record<string, string> = {
 	grep: "Search file contents for patterns (respects .gitignore)",
 	find: "Find files by glob pattern (respects .gitignore)",
 	ls: "List directory contents",
+	rlm_store: "Store content in RLM memory for large context analysis",
+	rlm_store_file: "Store a file in RLM memory",
+	rlm_query: "Query stored contexts with recursive decomposition",
+	rlm_list: "List stored RLM contexts",
+	rlm_clear: "Clear RLM contexts",
 };
 
 export interface BuildSystemPromptOptions {

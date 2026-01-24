@@ -38,6 +38,11 @@ export interface MarkdownSettings {
 	codeBlockIndent?: string; // default: "  "
 }
 
+export interface RLMSettings {
+	enabled?: boolean; // default: true - enable RLM tools for large context handling
+	verbose?: boolean; // default: false - log RLM activity
+}
+
 /**
  * Package source for npm/git packages.
  * - String form: load all resources from the package
@@ -83,6 +88,7 @@ export interface Settings {
 	editorPaddingX?: number; // Horizontal padding for input editor (default: 0)
 	showHardwareCursor?: boolean; // Show terminal cursor while still positioning it for IME
 	markdown?: MarkdownSettings;
+	rlm?: RLMSettings; // RLM (Recursive Language Models) for unbounded context
 }
 
 /** Deep merge settings: project/overrides take precedence, nested objects merge recursively */
@@ -592,5 +598,29 @@ export class SettingsManager {
 
 	getCodeBlockIndent(): string {
 		return this.settings.markdown?.codeBlockIndent ?? "  ";
+	}
+
+	getRLMEnabled(): boolean {
+		return this.settings.rlm?.enabled ?? true;
+	}
+
+	setRLMEnabled(enabled: boolean): void {
+		if (!this.globalSettings.rlm) {
+			this.globalSettings.rlm = {};
+		}
+		this.globalSettings.rlm.enabled = enabled;
+		this.save();
+	}
+
+	getRLMVerbose(): boolean {
+		return this.settings.rlm?.verbose ?? false;
+	}
+
+	setRLMVerbose(verbose: boolean): void {
+		if (!this.globalSettings.rlm) {
+			this.globalSettings.rlm = {};
+		}
+		this.globalSettings.rlm.verbose = verbose;
+		this.save();
 	}
 }

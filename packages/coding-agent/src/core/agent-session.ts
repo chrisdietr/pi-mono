@@ -68,7 +68,8 @@ import type { BranchSummaryEntry, CompactionEntry, NewSessionOptions, SessionMan
 import type { SettingsManager } from "./settings-manager.js";
 import { buildSystemPrompt } from "./system-prompt.js";
 import type { BashOperations } from "./tools/bash.js";
-import { createAllTools } from "./tools/index.js";
+import { createAllTools, createRLMAgentTools, RLM_SYSTEM_PROMPT_ADDITION, RLM_TOOL_NAMES } from "./tools/index.js";
+import type { RLMIntegration } from "./tools/rlm-integration.js";
 
 // ============================================================================
 // Skill Block Parsing
@@ -256,6 +257,9 @@ export class AgentSession {
 
 	// Tool registry for extension getTools/setTools
 	private _toolRegistry: Map<string, AgentTool> = new Map();
+
+	// RLM integration for large context handling
+	private _rlmIntegration: RLMIntegration | undefined = undefined;
 
 	// Base system prompt (without extension appends) - used to apply fresh appends each turn
 	private _baseSystemPrompt = "";
@@ -605,8 +609,16 @@ export class AgentSession {
 		const validToolNames = toolNames.filter((name) => this._baseToolRegistry.has(name));
 		const loaderSystemPrompt = this._resourceLoader.getSystemPrompt();
 		const loaderAppendSystemPrompt = this._resourceLoader.getAppendSystemPrompt();
-		const appendSystemPrompt =
-			loaderAppendSystemPrompt.length > 0 ? loaderAppendSystemPrompt.join("\n\n") : undefined;
+
+		// Add RLM guidance if RLM tools are active
+		const hasRLMTools = RLM_TOOL_NAMES.some((name) => validToolNames.includes(name));
+
+		const appendParts = [...loaderAppendSystemPrompt];
+		if (hasRLMTools) {
+			appendParts.push(RLM_SYSTEM_PROMPT_ADDITION);
+		}
+		const appendSystemPrompt = appendParts.length > 0 ? appendParts.join("\n\n") : undefined;
+
 		const loadedSkills = this._resourceLoader.getSkills().skills;
 		const loadedContextFiles = this._resourceLoader.getAgentsFiles().agentsFiles;
 
@@ -1754,6 +1766,22 @@ export class AgentSession {
 
 		this._baseToolRegistry = new Map(Object.entries(baseTools).map(([name, tool]) => [name, tool as AgentTool]));
 
+		// Add RLM tools if enabled
+		const rlmEnabled = this.settingsManager.getRLMEnabled();
+		if (rlmEnabled) {
+			const rlmVerbose = this.settingsManager.getRLMVerbose();
+			const { tools: rlmTools, integration } = createRLMAgentTools({
+				getModel: () => this.model!,
+				verbose: rlmVerbose,
+			});
+			this._rlmIntegration = integration;
+			for (const [name, tool] of Object.entries(rlmTools)) {
+				this._baseToolRegistry.set(name, tool as AgentTool);
+			}
+		} else {
+			this._rlmIntegration = undefined;
+		}
+
 		const extensionsResult = this._resourceLoader.getExtensions();
 		if (options.flagValues) {
 			for (const [name, value] of options.flagValues) {
@@ -2595,5 +2623,12 @@ export class AgentSession {
 	 */
 	get extensionRunner(): ExtensionRunner | undefined {
 		return this._extensionRunner;
+	}
+
+	/**
+	 * Get the RLM integration (for accessing stored context state).
+	 */
+	get rlmIntegration(): RLMIntegration | undefined {
+		return this._rlmIntegration;
 	}
 }
