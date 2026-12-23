@@ -399,6 +399,11 @@ function Folders({
 				{found !== undefined && making === 0 ? (
 					<CommandItem
 						disabled={stale}
+						hint={
+							access?.kind === "use" && found.kind === "found" && shown.prefix === ""
+								? t("newFolderHint")
+								: undefined
+						}
 						icon={icon(path, FolderIcon)}
 						key={path}
 						onContinue={goInto(path)}
@@ -492,7 +497,12 @@ function Folders({
 				/>
 			))}
 			{ask.kind === "empty" && browsed !== undefined ? (
-				<CommandItem icon={FolderOpenIcon} onContinue={goInto(browsed)} title={t("browse")} />
+				<CommandItem
+					hint={access?.kind === "use" ? t("browseHint") : undefined}
+					icon={FolderOpenIcon}
+					onContinue={goInto(browsed)}
+					title={t("browse")}
+				/>
 			) : null}
 			{/* The recent folders that can't be read say so, never shown as none. */}
 			{recentHold.kind === "failed" ? <ErrorLine text={recentHold.error} /> : null}

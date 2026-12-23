@@ -41,7 +41,10 @@ const MachineOrder = ordered(MachineRow, { key: ["machine"], order: ["sortName",
 type Row = { readonly machine: MachineId; readonly name: string; readonly status: "available" | "unavailable" };
 
 /** The machines, each machine's home (`/home/<name>`, or refused) and the person's recent folders (or refused). */
-function served(rows: readonly Row[], options: { readonly homes?: false; readonly recent?: false } = {}): StandIn {
+function served(
+	rows: readonly Row[],
+	options: { readonly homes?: false; readonly recent?: false; readonly readOnly?: boolean } = {},
+): StandIn {
 	// The rows as `Machines` lists them: by folded name, then id.
 	const listed = rows
 		.map(
@@ -74,7 +77,7 @@ function served(rows: readonly Row[], options: { readonly homes?: false; readonl
 					({
 						...Object.fromEntries(memberNames(Files).methods.map((name) => [name, refused])),
 						// The home's read: found, or failed (a followed read's failure is its value).
-						access: constant({ kind: "use" }),
+						access: constant(options.readOnly ? { kind: "read", folders: ["/home/box"] } : { kind: "use" }),
 						home: constant(
 							options.homes === false
 								? { kind: "failed", details: "the machine's home can't be read" }
@@ -158,6 +161,18 @@ describe("the folder picker's page", () => {
 		page = await opened(false, served([{ machine: box, name: "box", status: "available" }]), null);
 		await waitFor(() => assert.ok(hint("Home")?.includes("/home/box")));
 		assert.deepEqual(rows(), ["Home", "~/recent", "Browse…"]);
+		assert.ok(hint("Browse…")?.includes("Choose or create a folder"));
+		assert.deepEqual(page.errors, []);
+	});
+
+	it("does not suggest creating a folder with read-only access", async () => {
+		page = await opened(
+			false,
+			served([{ machine: box, name: "box", status: "available" }], { readOnly: true }),
+			null,
+		);
+		await waitFor(() => assert.ok(hint("Browse…") !== null));
+		assert.ok(!hint("Browse…")?.includes("create"));
 		assert.deepEqual(page.errors, []);
 	});
 
